@@ -27,6 +27,8 @@
     public class CancelBookingDTO
     {
         public int BookingId { get; set; }
+        // Email used to make the booking. Must match, so a booking ID alone can't cancel someone else's booking.
+        public string Email { get; set; }
         public string CancellationReason { get; set; }
     }
 }

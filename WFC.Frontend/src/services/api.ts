@@ -79,9 +79,10 @@ export const getMyBookings = async (email: string): Promise<Booking[]> => {
   return response.data;
 };
 
-export const cancelBooking = async (bookingId: number, reason: string) => {
+export const cancelBooking = async (bookingId: number, email: string, reason: string) => {
   const response = await api.post('/Booking/cancel', {
     bookingId,
+    email,
     cancellationReason: reason,
   });
   return response.data;

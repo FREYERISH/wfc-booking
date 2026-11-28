@@ -96,7 +96,8 @@ namespace WFC.API.Services.Implementations
                 var totalAmount = match.PricePerSlot * createBookingDto.NumberOfPlayers;
 
                 // Create booking with temporary hold
-                var holdMinutes = _configuration.GetValue<int>("BookingSettings:TemporaryHoldMinutes");
+                // Fall back to 10 minutes if the setting is missing, so a bad config can't create a 0-minute hold
+                var holdMinutes = _configuration.GetValue<int?>("BookingSettings:TemporaryHoldMinutes") ?? 10;
                 var booking = new Booking
                 {
                     MatchId = createBookingDto.MatchId,
@@ -143,7 +144,7 @@ namespace WFC.API.Services.Implementations
 
                 return ApiResponse<BookingResponse>.SuccessResponse(
                     orderResponse.Data,
-                    "Booking created. Please complete payment within 10 minutes");
+                    $"Booking created. Please complete payment within {holdMinutes} minutes");
             }
             catch (Exception ex)
             {
@@ -222,7 +223,25 @@ namespace WFC.API.Services.Implementations
                     return ApiResponse<PaymentResponse>.ErrorResponse("Booking not found");
                 }
 
-                // Verify payment with Razorpay
+                // Check 1: the payment must belong to THIS booking.
+                // The Razorpay signature only proves "order X was paid", not which booking order X is for.
+                // Without this check, one real payment could be replayed to confirm a different booking.
+                if (string.IsNullOrEmpty(booking.RazorpayOrderId) ||
+                    booking.RazorpayOrderId != verifyPaymentDto.RazorpayOrderId)
+                {
+                    _logger.LogWarning(
+                        "Order {OrderId} does not belong to booking {BookingId}",
+                        verifyPaymentDto.RazorpayOrderId, bookingId);
+                    return ApiResponse<PaymentResponse>.ErrorResponse("Payment does not belong to this booking");
+                }
+
+                // Check 2: idempotency. A double-click or retry must not confirm twice or resend emails.
+                if (booking.BookingStatus == Constants.BookingStatusConfirmed)
+                {
+                    return ApiResponse<PaymentResponse>.ErrorResponse("Booking is already confirmed");
+                }
+
+                // Verify payment signature with Razorpay
                 var paymentVerification = await _paymentService.VerifyPaymentAsync(verifyPaymentDto);
 
                 if (!paymentVerification.Success || !paymentVerification.Data.IsSuccess)
@@ -233,6 +252,42 @@ namespace WFC.API.Services.Implementations
                     return ApiResponse<PaymentResponse>.ErrorResponse(
                         "Payment verification failed",
                         paymentVerification.Errors);
+                }
+
+                // Check 3: the user paid, but the hold may have expired first. If so, the expiry job
+                // already gave the slots back. Confirming blindly here would overbook the match.
+                // Try to reserve the slots again; if someone else took them, refund automatically.
+                if (booking.BookingStatus == Constants.BookingStatusCancelled)
+                {
+                    var reReserved = await _matchRepository.UpdateAvailableSlotsAsync(
+                        booking.MatchId,
+                        booking.NumberOfPlayers);
+
+                    if (!reReserved)
+                    {
+                        var refund = await _paymentService.ProcessRefundAsync(
+                            booking.BookingId,
+                            "Payment received after hold expired; slots no longer available");
+
+                        if (refund.Success)
+                        {
+                            booking.PaymentStatus = Constants.PaymentStatusRefunded;
+                        }
+                        else
+                        {
+                            _logger.LogError(
+                                "Auto-refund failed for late payment on booking {BookingId}. Manual refund needed.",
+                                booking.BookingId);
+                        }
+                        await _bookingRepository.UpdateAsync(booking);
+
+                        return ApiResponse<PaymentResponse>.ErrorResponse(
+                            "Your payment window expired and the slots were taken. A full refund has been initiated.");
+                    }
+
+                    // Slots re-reserved: undo the expiry cancellation
+                    booking.CancellationDate = null;
+                    booking.CancellationReason = null;
                 }
 
                 // Update booking status
@@ -289,7 +344,13 @@ namespace WFC.API.Services.Implementations
             try
             {
                 var booking = await _bookingRepository.GetByIdAsync(cancelBookingDto.BookingId);
-                if (booking == null)
+
+                // Ownership check. Booking IDs are sequential (1, 2, 3...), so they're easy to guess.
+                // Return the same "not found" message whether the ID is wrong or the email is wrong,
+                // so an attacker can't use this endpoint to learn which booking IDs exist.
+                if (booking == null ||
+                    string.IsNullOrWhiteSpace(cancelBookingDto.Email) ||
+                    !string.Equals(booking.Email?.Trim(), cancelBookingDto.Email.Trim(), StringComparison.OrdinalIgnoreCase))
                 {
                     return ApiResponse<bool>.ErrorResponse("Booking not found");
                 }

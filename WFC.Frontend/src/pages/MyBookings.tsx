@@ -73,7 +73,7 @@ const MyBookings = () => {
 
   const handleCancelBooking = async (bookingId: number) => {
     try {
-      await cancelBooking(bookingId, 'User requested cancellation');
+      await cancelBooking(bookingId, searchedEmail, 'User requested cancellation');
       setBookings(bookings.filter((b) => b.bookingId !== bookingId));
       toast({
         title: 'Booking Cancelled',
