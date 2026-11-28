@@ -50,6 +50,14 @@ namespace WFC.API.Services.Implementations
                     return ApiResponse<AdminLoginResponseDTO>.ErrorResponse("Invalid username or password");
                 }
 
+                // Transparent upgrade: if this account still has an old SHA-256 hash,
+                // re-hash the (now verified) password with BCrypt so it's upgraded silently.
+                if (_passwordHelper.NeedsRehash(admin.PasswordHash))
+                {
+                    admin.PasswordHash = _passwordHelper.HashPassword(loginDto.Password);
+                    await _adminRepository.UpdateAsync(admin);
+                }
+
                 // Check if admin is active
                 if (!admin.IsActive)
                 {

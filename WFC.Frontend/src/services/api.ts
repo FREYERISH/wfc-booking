@@ -4,7 +4,7 @@
 import axios from 'axios';
 import { Match, Booking, CreateBookingDTO, BookingResponse, DashboardStats } from '@/types';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://localhost:5001/api';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
 
 const api = axios.create({
   baseURL: API_BASE_URL,

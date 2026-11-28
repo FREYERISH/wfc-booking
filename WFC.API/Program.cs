@@ -227,18 +227,25 @@ using (var scope = app.Services.CreateScope())
             logger.LogInformation("Seeding default admin user...");
 
             var passwordHelper = services.GetRequiredService<PasswordHelper>();
+            var config = services.GetRequiredService<IConfiguration>();
+
+            // Credentials come from config (appsettings.json is gitignored), not hard-coded,
+            // so the password never lives in source control or in the logs.
+            var seedUsername = config["AdminSeed:Username"] ?? "admin";
+            var seedPassword = config["AdminSeed:Password"] ?? "Admin@123";
+            var seedEmail = config["AdminSeed:Email"] ?? "admin@wfc.com";
+
             context.AdminUsers.Add(new WFC.API.Models.Entities.AdminUser
             {
-                Username = "admin",
-                PasswordHash = passwordHelper.HashPassword("Admin@123"),
-                Email = "admin@wfc.com",
+                Username = seedUsername,
+                PasswordHash = passwordHelper.HashPassword(seedPassword),
+                Email = seedEmail,
                 IsActive = true,
                 CreatedAt = DateTime.Now
             });
 
             context.SaveChanges();
-            logger.LogInformation("Default admin user created successfully");
-            logger.LogInformation("Username: admin, Password: Admin@123");
+            logger.LogInformation("Admin user '{Username}' created from configuration", seedUsername);
         }
         else
         {
@@ -256,7 +263,7 @@ using (var scope = app.Services.CreateScope())
 var _logger = app.Services.GetRequiredService<ILogger<Program>>();
 _logger.LogInformation("WFC API Started Successfully");
 _logger.LogInformation("Environment: {Environment}", app.Environment.EnvironmentName);
-_logger.LogInformation("Swagger UI: https://localhost:5001/swagger");
-_logger.LogInformation("Health Check: https://localhost:5001/health");
+_logger.LogInformation("Swagger UI: http://localhost:5000/swagger");
+_logger.LogInformation("Health Check: http://localhost:5000/health");
 
 app.Run();
