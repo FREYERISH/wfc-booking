@@ -83,6 +83,11 @@ npm run dev
 Use the credentials from `AdminSeed` in `appsettings.json`. **Change the password after first login**
 via the change-password screen — don't ship the default.
 
+## Deployment
+
+See [DEPLOYMENT.md](DEPLOYMENT.md) for hosting the API, database, and frontend, and for the
+production configuration checklist.
+
 ## Notes
 
 - Passwords are hashed with BCrypt. Older SHA-256 hashes are still accepted and upgraded to BCrypt
