@@ -1,27 +1,72 @@
-import { useParams, useNavigate, Link } from 'react-router-dom';
-import { CheckCircle2, Calendar, MapPin, Users, IndianRupee, Download, ArrowRight, Ticket } from 'lucide-react';
+import { useParams, Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { CheckCircle2, Calendar, MapPin, Users, IndianRupee, Download, ArrowRight, Ticket, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
-
-// Mock booking data
-const mockBooking = {
-  bookingId: 12345,
-  matchDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
-  location: 'Andheri Sports Complex',
-  playerName: 'John Doe',
-  email: 'john@example.com',
-  numberOfPlayers: 2,
-  totalAmount: 500,
-  transactionId: 'pay_' + Math.random().toString(36).substr(2, 9).toUpperCase(),
-};
+import { getBookingById } from '@/services/api';
+import { Booking } from '@/types';
 
 const BookingSuccess = () => {
   const { bookingId } = useParams<{ bookingId: string }>();
-  const navigate = useNavigate();
+  const [booking, setBooking] = useState<Booking | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
-  const booking = { ...mockBooking, bookingId: parseInt(bookingId || '0') };
+  useEffect(() => {
+    const id = parseInt(bookingId || '0');
+    if (!id) {
+      setError(true);
+      setLoading(false);
+      return;
+    }
+    getBookingById(id)
+      .then((data) => setBooking(data))
+      .catch(() => setError(true))
+      .finally(() => setLoading(false));
+  }, [bookingId]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navbar />
+        <main className="pt-24 pb-16">
+          <div className="container mx-auto px-4 flex flex-col items-center justify-center py-24">
+            <Loader2 className="w-10 h-10 text-primary animate-spin mb-4" />
+            <p className="text-muted-foreground">Loading your booking…</p>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (error || !booking) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navbar />
+        <main className="pt-24 pb-16">
+          <div className="container mx-auto px-4 max-w-2xl text-center py-16">
+            <h1 className="text-2xl font-bold text-foreground mb-2">Booking not found</h1>
+            <p className="text-muted-foreground mb-6">
+              We couldn't load this booking. Please check "My Bookings".
+            </p>
+            <Link to="/my-bookings">
+              <Button variant="hero" size="lg" className="gap-2">
+                <Ticket className="w-4 h-4" />
+                View My Bookings
+              </Button>
+            </Link>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  const matchDate = booking.match?.matchDate;
+  const location = booking.match?.location;
 
   return (
     <div className="min-h-screen bg-background">
@@ -60,26 +105,30 @@ const BookingSuccess = () => {
                     Match Details
                   </h3>
                   
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                      <Calendar className="w-5 h-5 text-primary" />
+                  {matchDate && (
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                        <Calendar className="w-5 h-5 text-primary" />
+                      </div>
+                      <div>
+                        <p className="font-medium text-foreground">
+                          {format(new Date(matchDate), 'EEEE, MMMM d, yyyy')}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          {format(new Date(matchDate), 'h:mm a')}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="font-medium text-foreground">
-                        {format(new Date(booking.matchDate), 'EEEE, MMMM d, yyyy')}
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        {format(new Date(booking.matchDate), 'h:mm a')}
-                      </p>
-                    </div>
-                  </div>
+                  )}
 
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                      <MapPin className="w-5 h-5 text-primary" />
+                  {location && (
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                        <MapPin className="w-5 h-5 text-primary" />
+                      </div>
+                      <p className="font-medium text-foreground">{location}</p>
                     </div>
-                    <p className="font-medium text-foreground">{booking.location}</p>
-                  </div>
+                  )}
                 </div>
 
                 {/* Divider */}
@@ -108,8 +157,8 @@ const BookingSuccess = () => {
                       </div>
                     </div>
                     <div>
-                      <p className="text-sm text-muted-foreground">Transaction ID</p>
-                      <p className="font-medium text-foreground text-sm">{booking.transactionId}</p>
+                      <p className="text-sm text-muted-foreground">Status</p>
+                      <p className="font-medium text-foreground text-sm">{booking.bookingStatus}</p>
                     </div>
                   </div>
                 </div>

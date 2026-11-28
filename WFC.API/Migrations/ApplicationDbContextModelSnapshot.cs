@@ -79,7 +79,6 @@ namespace WFC.API.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("CancellationReason")
-                        .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
@@ -116,17 +115,14 @@ namespace WFC.API.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("RazorpayOrderId")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("RazorpayPaymentId")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("RazorpaySignature")
-                        .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
@@ -275,7 +271,6 @@ namespace WFC.API.Migrations
                         .HasColumnType("nvarchar(10)");
 
                     b.Property<string>("PaymentMethod")
-                        .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
@@ -290,12 +285,10 @@ namespace WFC.API.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("RazorpayPaymentId")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("RazorpaySignature")
-                        .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
@@ -303,12 +296,10 @@ namespace WFC.API.Migrations
                         .HasColumnType("decimal(10,2)");
 
                     b.Property<string>("RefundId")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("RefundStatus")
-                        .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 

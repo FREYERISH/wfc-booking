@@ -74,6 +74,11 @@ export const confirmBooking = async (
   return response.data;
 };
 
+export const getBookingById = async (bookingId: number): Promise<Booking> => {
+  const response = await api.get(`/Booking/${bookingId}`);
+  return response.data;
+};
+
 export const getMyBookings = async (email: string): Promise<Booking[]> => {
   const response = await api.get(`/Booking/my-bookings?email=${encodeURIComponent(email)}`);
   return response.data;

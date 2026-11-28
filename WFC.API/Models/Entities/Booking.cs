@@ -38,14 +38,15 @@ namespace WFC.API.Models.Entities
         [MaxLength(20)]
         public string PaymentStatus { get; set; }
         
+        // Optional: filled in after the booking row is created / after payment.
         [MaxLength(100)]
-        public string RazorpayOrderId { get; set; }
-        
+        public string? RazorpayOrderId { get; set; }
+
         [MaxLength(100)]
-        public string RazorpayPaymentId { get; set; }
-        
+        public string? RazorpayPaymentId { get; set; }
+
         [MaxLength(200)]
-        public string RazorpaySignature { get; set; }
+        public string? RazorpaySignature { get; set; }
         
         public DateTime BookingDate { get; set; } = DateTime.Now;
         
@@ -53,8 +54,9 @@ namespace WFC.API.Models.Entities
         
         public DateTime? CancellationDate { get; set; }
         
+        // Optional: only set when the booking is cancelled.
         [MaxLength(500)]
-        public string CancellationReason { get; set; }
+        public string? CancellationReason { get; set; }
         
         public DateTime CreatedAt { get; set; } = DateTime.Now;
         
