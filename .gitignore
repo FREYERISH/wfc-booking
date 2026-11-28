@@ -1,0 +1,26 @@
+# .NET build output
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# Node / Vite
+node_modules/
+dist/
+dist-ssr/
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+WFC.API/appsettings.json
+WFC.API/appsettings.Development.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log
