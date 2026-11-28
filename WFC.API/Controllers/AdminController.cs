@@ -1,6 +1,7 @@
 ﻿// Controllers/AdminController.cs
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using WFC.API.Models.DTOs;
 using WFC.API.Services.Interfaces;
@@ -120,7 +121,11 @@ namespace WFC.API.Controllers
     // DTO for change password
     public class ChangePasswordDTO
     {
+        [Required(ErrorMessage = "Current password is required")]
         public string OldPassword { get; set; }
+
+        [Required(ErrorMessage = "New password is required")]
+        [StringLength(100, MinimumLength = 8, ErrorMessage = "New password must be at least 8 characters")]
         public string NewPassword { get; set; }
     }
 }

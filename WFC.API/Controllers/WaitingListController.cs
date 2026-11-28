@@ -21,6 +21,19 @@ namespace WFC.API.Controllers
             _logger = logger;
         }
 
+        // Maps a waiting-list entry to a DTO safe for public (unauthenticated) responses:
+        // player name and queue position only, no phone number or email.
+        private static WaitingListDTO ToPublicDto(Models.Entities.WaitingList w) => new WaitingListDTO
+        {
+            WaitingListId = w.WaitingListId,
+            MatchId = w.MatchId,
+            PlayerName = w.PlayerName,
+            NumberOfPlayers = w.NumberOfPlayers,
+            Position = w.Position,
+            Status = w.Status,
+            JoinedAt = w.JoinedAt
+        };
+
         /// <summary>
         /// Get waiting list for a match (Public)
         /// Shows all people waiting in queue
@@ -33,18 +46,8 @@ namespace WFC.API.Controllers
             {
                 var waitingList = await _waitingListRepository.GetByMatchIdAsync(matchId);
 
-                var result = waitingList.Select(w => new WaitingListDTO
-                {
-                    WaitingListId = w.WaitingListId,
-                    MatchId = w.MatchId,
-                    PlayerName = w.PlayerName,
-                    MobileNumber = w.MobileNumber,
-                    Email = w.Email,
-                    NumberOfPlayers = w.NumberOfPlayers,
-                    Position = w.Position,
-                    Status = w.Status,
-                    JoinedAt = w.JoinedAt
-                }).ToList();
+                // Public endpoint: expose only non-personal fields (no phone/email).
+                var result = waitingList.Select(ToPublicDto).ToList();
 
                 return Ok(new
                 {
@@ -76,18 +79,8 @@ namespace WFC.API.Controllers
             {
                 var waitingList = await _waitingListRepository.GetActiveByMatchIdAsync(matchId);
 
-                var result = waitingList.Select(w => new WaitingListDTO
-                {
-                    WaitingListId = w.WaitingListId,
-                    MatchId = w.MatchId,
-                    PlayerName = w.PlayerName,
-                    MobileNumber = w.MobileNumber,
-                    Email = w.Email,
-                    NumberOfPlayers = w.NumberOfPlayers,
-                    Position = w.Position,
-                    Status = w.Status,
-                    JoinedAt = w.JoinedAt
-                }).ToList();
+                // Public endpoint: expose only non-personal fields (no phone/email).
+                var result = waitingList.Select(ToPublicDto).ToList();
 
                 return Ok(new
                 {

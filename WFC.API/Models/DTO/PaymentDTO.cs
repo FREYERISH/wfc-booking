@@ -1,4 +1,6 @@
-﻿namespace WFC.API.Models.DTOs
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace WFC.API.Models.DTOs
 {
     public class PaymentDTO
     {
@@ -18,8 +20,13 @@
 
     public class VerifyPaymentDTO
     {
+        [Required(ErrorMessage = "Razorpay order id is required")]
         public string RazorpayOrderId { get; set; }
+
+        [Required(ErrorMessage = "Razorpay payment id is required")]
         public string RazorpayPaymentId { get; set; }
+
+        [Required(ErrorMessage = "Razorpay signature is required")]
         public string RazorpaySignature { get; set; }
     }
 }

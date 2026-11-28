@@ -77,13 +77,22 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
         )
     ));
 
-// CORS Configuration
-var allowedOrigins = new[] {
-  "http://localhost:5173",
-  "http://localhost:5174",
-  "http://localhost:3000",
-  "http://localhost:8080"
-};
+// CORS Configuration — read allowed origins from config (the "Cors:AllowedOrigins" section),
+// falling back to the local dev ports so the app still runs with no config.
+var allowedOrigins = builder.Configuration
+    .GetSection("Cors:AllowedOrigins")
+    .Get<string[]>();
+
+if (allowedOrigins == null || allowedOrigins.Length == 0)
+{
+    allowedOrigins = new[]
+    {
+        "http://localhost:5173",
+        "http://localhost:5174",
+        "http://localhost:3000",
+        "http://localhost:8080"
+    };
+}
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowReactApp", policy =>

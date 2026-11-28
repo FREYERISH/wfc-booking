@@ -1,6 +1,8 @@
 ﻿// Controllers/PaymentController.cs
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Cryptography;
+using System.Text;
 using WFC.API.Models.DTOs;
 using WFC.API.Services.Interfaces;
 
@@ -11,11 +13,16 @@ namespace WFC.API.Controllers
     public class PaymentController : ControllerBase
     {
         private readonly IPaymentService _paymentService;
+        private readonly IConfiguration _configuration;
         private readonly ILogger<PaymentController> _logger;
 
-        public PaymentController(IPaymentService paymentService, ILogger<PaymentController> logger)
+        public PaymentController(
+            IPaymentService paymentService,
+            IConfiguration configuration,
+            ILogger<PaymentController> logger)
         {
             _paymentService = paymentService;
+            _configuration = configuration;
             _logger = logger;
         }
 
@@ -118,15 +125,46 @@ namespace WFC.API.Controllers
         /// </summary>
         [HttpPost("webhook")]
         [AllowAnonymous]
-        public async Task<IActionResult> RazorpayWebhook([FromBody] object webhookData)
+        public async Task<IActionResult> RazorpayWebhook()
         {
             try
             {
-                _logger.LogInformation("Received Razorpay webhook: {Data}", webhookData);
+                // Read the raw request body. The signature is computed over the exact bytes
+                // Razorpay sent, so we must NOT let model binding re-serialize it.
+                string payload;
+                using (var reader = new StreamReader(Request.Body, Encoding.UTF8))
+                {
+                    payload = await reader.ReadToEndAsync();
+                }
 
-                // TODO: Verify webhook signature
-                // TODO: Process webhook event based on event type
-                // Common events: payment.authorized, payment.captured, payment.failed, refund.processed
+                var webhookSecret = _configuration["Razorpay:WebhookSecret"];
+                if (string.IsNullOrEmpty(webhookSecret))
+                {
+                    // Fail closed: if no secret is configured we cannot trust the caller.
+                    _logger.LogError("Razorpay webhook secret is not configured; rejecting webhook");
+                    return StatusCode(500, new { status = "webhook not configured" });
+                }
+
+                // Razorpay sends the signature in this header: HMAC-SHA256(body, webhookSecret).
+                var receivedSignature = Request.Headers["X-Razorpay-Signature"].ToString();
+                var expectedSignature = ComputeHmacSha256(payload, webhookSecret);
+
+                // Fixed-time comparison so an attacker can't guess the signature byte-by-byte
+                // by measuring how long the comparison takes (timing attack).
+                var isValid = !string.IsNullOrEmpty(receivedSignature) &&
+                    CryptographicOperations.FixedTimeEquals(
+                        Encoding.UTF8.GetBytes(receivedSignature),
+                        Encoding.UTF8.GetBytes(expectedSignature));
+
+                if (!isValid)
+                {
+                    _logger.LogWarning("Razorpay webhook rejected: invalid signature");
+                    return Unauthorized(new { status = "invalid signature" });
+                }
+
+                _logger.LogInformation("Verified Razorpay webhook received");
+
+                // TODO: Process the verified event by type (payment.captured, refund.processed, ...)
 
                 return Ok(new { status = "webhook received" });
             }
@@ -135,6 +173,13 @@ namespace WFC.API.Controllers
                 _logger.LogError(ex, "Error processing Razorpay webhook");
                 return StatusCode(500, "Error processing webhook");
             }
+        }
+
+        private static string ComputeHmacSha256(string payload, string secret)
+        {
+            using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret));
+            var hash = hmac.ComputeHash(Encoding.UTF8.GetBytes(payload));
+            return Convert.ToHexString(hash).ToLowerInvariant();
         }
     }
 
